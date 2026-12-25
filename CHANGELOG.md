@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.0 (2026-12-25)
+
+- Restore opens the folder that holds the backups, and asks for the library if there are several
+
 ## 1.0.0 (2026-12-25)
 
 - Back up and restore from the menu bar, with no personal paths in the code

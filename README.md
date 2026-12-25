@@ -43,7 +43,7 @@ The first backup copies all media, so it can take long. With a cloud folder, the
 
 ## Restore
 
-1. Choose **Restore a Backup…** and pick a `.tar.gz` file from `FCP Backup/<library>/Projects`. The name is the date and time of the backup.
+1. Choose **Restore a Backup…** and, if several libraries are backed up, the library. The folder with its backups opens, pick a `.tar.gz` file. The name is the date and time of the backup.
 2. Pick a local folder that is not synced to a cloud.
 3. When it is done, the restored library is shown in the Finder. Existing libraries are never overwritten.
 

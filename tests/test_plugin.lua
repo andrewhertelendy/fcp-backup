@@ -1,5 +1,5 @@
 -- Tests of the menu and timing logic with a simulated CommandPost. Run: lua tests/test_plugin.lua
-local T = { tasks = {}, timers = {}, set = {}, notes = {}, language = "en-US", pick = {} }
+local T = { tasks = {}, timers = {}, set = {}, notes = {}, language = "en-US", pick = {}, starts = {}, files = {} }
 local watcher = { launched = 1, terminated = 2 }
 function watcher.new(fn) T.event = fn return { start = function() end } end
 local function newTimer(kind)
@@ -15,10 +15,14 @@ local modules = {
     ["hs.application"] = { applicationsForBundleID = function() return {} end },
     ["hs.application.watcher"] = watcher,
     ["hs.dialog"] = {
-        chooseFileOrFolder = function() local p = table.remove(T.pick, 1) return p and { ["1"] = p } end,
+        chooseFileOrFolder = function(_, start) T.starts[#T.starts + 1] = start local p = table.remove(T.pick, 1) return p and { ["1"] = p } end,
         blockAlert = function(_, _, first) T.welcomed = true return first end,
     },
-    ["hs.fs"] = { attributes = function(path) return path ~= "/gone" and "directory" or nil end },
+    ["hs.fs"] = { attributes = function(path) return path ~= "/gone" and not path:find("gz$") and "directory" or nil end,
+        dir = function(path)
+            local i, names = 0, assert(T.files[path], "cannot open " .. path)
+            return function() i = i + 1 return names[i] end
+        end },
     ["hs.host"] = { locale = { preferredLanguages = function() return { T.language } end } },
     ["hs.menubar"] = { new = function()
         T.bar = { setTitle = function(s, t) s.title = t end, setMenu = function(s, f) s.items = f end, delete = function() T.bar = nil end }
@@ -78,8 +82,19 @@ assert(T.bar.title == "FCP ⏸" and not last(T.timers).on)
 item("Automatically").fn()
 assert(last(T.timers).on)
 
-T.pick = { "/dest/x.tar.gz", "/target" }
+local projects = "/dest/FCP mentés/Final Cut Pro/Projektek"
+T.files["/dest/FCP mentés"] = { ".", "..", ".DS_Store", "Final Cut Pro" }
+T.files[projects] = { ".", "..", "2026-12-25 21.59.14.tar.gz" }
 item("Restore").fn()
+assert(last(T.starts) == projects, "opens where the backups are")
+T.files["/dest/FCP Backup"] = { "Empty", "Second" }
+T.files["/dest/FCP Backup/Empty/Projects"] = {}
+T.files["/dest/FCP Backup/Second/Projects"] = { "a.tar.gz" }
+local choices = item("Restore").menu
+assert(#choices == 2 and choices[1].title == "Second" and choices[2].title == "Final Cut Pro")
+T.pick = { "/dest/x.tar.gz", "/target" }
+choices[1].fn()
+assert(T.starts[#T.starts - 1] == "/dest/FCP Backup/Second/Projects")
 assert(table.concat(last(T.tasks).args, "|") == "/p/backup.sh|restore|/dest/x.tar.gz|/target")
 last(T.tasks).done(0, "RESTORED:/target/It's.fcpbundle\n")
 assert(T.executed == "/usr/bin/open -R '/target/It'\\''s.fcpbundle'")

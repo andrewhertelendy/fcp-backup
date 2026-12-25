@@ -43,7 +43,7 @@ Az első mentés minden médiát átmásol, ezért sokáig tarthat. Felhőmappá
 
 ## Visszaállítás
 
-1. Válaszd a **Mentés visszaállítása…** pontot, és jelölj ki egy `.tar.gz` fájlt az `FCP Backup/<library>/Projects` mappából. A neve a mentés dátuma és ideje. (1.0 előtti mentésnél a mappa `FCP mentés/<library>/Projektek`.)
+1. Válaszd a **Mentés visszaállítása…** pontot, több mentett library esetén pedig a library nevét. Rögtön a mentések mappája nyílik meg, jelölj ki egy `.tar.gz` fájlt. A neve a mentés dátuma és ideje.
 2. Válassz egy helyi mappát, ami nem szinkronizál felhőbe.
 3. Ha kész, a Finder megmutatja a visszaállított library-t. Meglévőt soha nem ír felül.
 

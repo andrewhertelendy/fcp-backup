@@ -8,7 +8,7 @@
 # Source libraries are only ever read, never modified.
 # Exit codes: 0 ok, 1 error (see log), 2 usage, 3 not enough disk space, 4 destination unavailable
 
-VERSION="1.0.0"
+VERSION="1.1.0"
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export LC_ALL="${FCP_BACKUP_LOCALE:-en_US.UTF-8}"
 set -u

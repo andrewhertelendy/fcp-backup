@@ -15,7 +15,7 @@ local task        = require "hs.task"
 local timer       = require "hs.timer"
 local log         = require "hs.logger".new "fcpBackup"
 
-local VERSION     = "1.0.0"
+local VERSION     = "1.1.0"
 local HOME        = os.getenv("HOME")
 local LOGFILE     = HOME .. "/Library/Logs/fcp-backup.log"
 local INTERVALS   = { 5, 10, 15, 30, 60 }
@@ -46,7 +46,7 @@ local STRINGS = {
         welcome       = "Choose where to store your Final Cut Pro backups, for example a Google Drive, Dropbox or external drive folder.",
         later         = "Later",
         chooseButton  = "Choose Folder…",
-        pickBackup    = "Choose a backup (.tar.gz) from the Projects folder of the library:",
+        pickBackup    = "Choose a backup. The file name is the date and time of the backup:",
         pickTarget    = "Where should the library be restored? Use a local folder that is not synced to a cloud.",
         restored      = "The library has been restored. To only test it, turn off automatic backup before opening it, or it will be backed up as a separate library.",
         restoreFailed = "The backup could not be restored. See the log for details.",
@@ -74,7 +74,7 @@ local STRINGS = {
         welcome       = "Válaszd ki, hova készüljenek a Final Cut Pro mentései, például egy Google Drive-, Dropbox-mappába vagy külső meghajtóra.",
         later         = "Később",
         chooseButton  = "Mappa választása…",
-        pickBackup    = "Válassz egy mentést (.tar.gz) a library Projects vagy Projektek mappájából:",
+        pickBackup    = "Válassz egy mentést. A fájl neve a mentés dátuma és ideje:",
         pickTarget    = "Hova állítsam vissza a library-t? Helyi mappát válassz, ami nem szinkronizál felhőbe.",
         restored      = "A library visszaállítva. Ha csak kipróbálnád, megnyitás előtt kapcsold ki az automatikus mentést, különben külön library-ként ezt is elmenti.",
         restoreFailed = "A mentést nem sikerült visszaállítani. Részletek a naplóban.",
@@ -177,8 +177,41 @@ function mod.chooseDestination()
     mod.backup()
 end
 
-function mod.restore()
-    local archive = choose(text.pickBackup, isDir(destination()) and destination() or HOME, true)
+local function list(path)
+    local names = {}
+    pcall(function()
+        for name in fs.dir(path) do
+            if name:sub(1, 1) ~= "." then names[#names + 1] = name end
+        end
+    end)
+    table.sort(names)
+    return names
+end
+
+-- The backed up libraries, with the folder that holds their .tar.gz files.
+-- The second name of each folder was used before version 1.0.
+local function backedUpLibraries()
+    local found = {}
+    for _, root in ipairs({ "FCP Backup", "FCP mentés" }) do
+        local rootPath = (destination() or "") .. "/" .. root
+        for _, library in ipairs(isDir(rootPath) and list(rootPath) or {}) do
+            for _, sub in ipairs({ "Projects", "Projektek" }) do
+                local path = rootPath .. "/" .. library .. "/" .. sub
+                for _, name in ipairs(isDir(path) and list(path) or {}) do
+                    if name:sub(-7) == ".tar.gz" then
+                        found[#found + 1] = { name = library, path = path }
+                        break
+                    end
+                end
+            end
+        end
+    end
+    return found
+end
+
+function mod.restore(folder)
+    local start = folder or (isDir(destination()) and destination()) or HOME
+    local archive = choose(text.pickBackup, start, true)
     if not archive then return end
     local target = choose(text.pickTarget, HOME .. "/Downloads", false)
     if not target then return end
@@ -218,6 +251,21 @@ local function intervalMenu()
     return items
 end
 
+-- With several libraries, a submenu asks which one to restore.
+local function restoreItem()
+    if mod.restoreTask then return { title = text.restoring, disabled = true } end
+    local libraries = backedUpLibraries()
+    if #libraries < 2 then
+        local folder = libraries[1] and libraries[1].path
+        return { title = text.restore, fn = function() mod.restore(folder) end }
+    end
+    local items = {}
+    for _, library in ipairs(libraries) do
+        items[#items + 1] = { title = library.name, fn = function() mod.restore(library.path) end }
+    end
+    return { title = text.restore, menu = items }
+end
+
 local function menuItems()
     local dest = destination()
     return {
@@ -232,7 +280,7 @@ local function menuItems()
         { title = text.choose, fn = mod.chooseDestination },
         { title = text.openFolder, disabled = not dest, fn = function() open(dest) end },
         { title = "-" },
-        { title = mod.restoreTask and text.restoring or text.restore, disabled = mod.restoreTask ~= nil, fn = mod.restore },
+        restoreItem(),
         { title = text.openLog, fn = function() open(LOGFILE) end },
         { title = "FCP Backup " .. VERSION, disabled = true },
     }
