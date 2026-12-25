@@ -1,0 +1,13 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install shellcheck lua
+      - run: shellcheck plugin/fcp-backup/backup.sh Install.command Uninstall.command tests/test_backup.sh
+      - run: /bin/bash tests/test_backup.sh
+      - run: lua tests/test_plugin.lua
